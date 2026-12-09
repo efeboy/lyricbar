@@ -6,6 +6,8 @@ DMG.
 
 ## Unreleased
 
+## 1.5 — 2026-12-09
+
 - **LyricBar updates itself.** When a new version is out, a window shows what
   changed and installs it with one click, no more downloading the DMG. The
   second time you open LyricBar it asks whether to check automatically, and
