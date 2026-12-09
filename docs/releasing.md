@@ -67,7 +67,10 @@ signing key in the login keychain.
 5. Check the downloaded DMG with
    `spctl -a -vvv -t open --context context:primary-signature`, and that
    `https://github.com/efeboy/lyricbar/releases/latest/download/appcast.xml`
-   lists the new build.
+   lists the new build. For about a minute after publishing, that URL can
+   still return 404 while GitHub catches up; wait and fetch it again before
+   treating the release as broken. `gh api repos/efeboy/lyricbar/releases/latest`
+   shows which release GitHub already serves as latest.
 
 A notarized app still shows a one-time "downloaded from the Internet" prompt on
 first launch; that is expected.
