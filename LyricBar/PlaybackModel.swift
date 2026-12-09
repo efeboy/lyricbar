@@ -54,16 +54,35 @@ final class PlaybackModel {
     private(set) var hasSyncedLyrics = false
 
     var lyricOffset: Double {
-        get { storedOffset }
+        get { activeOffset }
         set {
-            guard let trackID = currentTrackID else { return }
             let clamped = min(max(newValue, -Self.offsetLimit), Self.offsetLimit)
             let offset = (clamped / Self.offsetStep).rounded() * Self.offsetStep
-            guard offset != storedOffset else { return }
-            var offsets = storedOffsets
-            offsets[trackID] = offset == 0 ? nil : offset
-            defaults.set(offsets, forKey: Keys.offsets)
-            storedOffset = offset
+            guard offset != activeOffset else { return }
+            if offsetForAllSongs {
+                if offset == 0 {
+                    defaults.removeObject(forKey: Keys.sharedOffset)
+                } else {
+                    defaults.set(offset, forKey: Keys.sharedOffset)
+                }
+                sharedOffset = offset
+            } else {
+                guard let trackID = currentTrackID else { return }
+                var offsets = storedOffsets
+                offsets[trackID] = offset == 0 ? nil : offset
+                defaults.set(offsets, forKey: Keys.offsets)
+                trackOffset = offset
+            }
+            applyOffset()
+        }
+    }
+
+    var offsetForAllSongs: Bool {
+        get { sharedScope }
+        set {
+            guard newValue != sharedScope else { return }
+            sharedScope = newValue
+            defaults.set(newValue, forKey: Keys.sharedScope)
             applyOffset()
         }
     }
@@ -114,7 +133,9 @@ final class PlaybackModel {
 
     private var chunk = ""
     private var storedWidth: CGFloat
-    private var storedOffset: Double = 0
+    private var trackOffset: Double = 0
+    private var sharedOffset: Double
+    private var sharedScope: Bool
     private var hidden = false
     private var loginRegistered = LoginItem.isEnabled
 
@@ -158,6 +179,8 @@ final class PlaybackModel {
     private enum Keys {
         static let width = "lyricWidthPoints"
         static let offsets = "lyricOffsets"
+        static let sharedOffset = "lyricOffsetAllSongs"
+        static let sharedScope = "lyricOffsetForAllSongs"
         static let legacyBand = "lyricWidth"
         static let legacyFitPrefix = "fittedBox."
         static let legacySlack = "fitSlack"
@@ -174,6 +197,8 @@ final class PlaybackModel {
         let width = Self.storedRung(in: defaults)
         storedWidth = width
         lyricBoxWidth = WidthLadder.snapped(width)
+        sharedOffset = defaults.double(forKey: Keys.sharedOffset)
+        sharedScope = defaults.bool(forKey: Keys.sharedScope)
     }
 
     private static func storedRung(in defaults: UserDefaults) -> CGFloat {
@@ -229,10 +254,14 @@ final class PlaybackModel {
         defaults.dictionary(forKey: Keys.offsets) as? [String: Double] ?? [:]
     }
 
+    private var activeOffset: Double {
+        sharedScope ? sharedOffset : trackOffset
+    }
+
     private func applyOffset() {
         guard !hidden, !lines.isEmpty, let position = extrapolatedPosition() else { return }
-        updateMenuLine(at: position + storedOffset)
-        updatePopoverLines(at: position + storedOffset)
+        updateMenuLine(at: position + activeOffset)
+        updatePopoverLines(at: position + activeOffset)
     }
 
     private func observeScreenChanges() {
@@ -312,7 +341,7 @@ final class PlaybackModel {
         if snapshot.trackID != currentTrackID {
             currentTrackID = snapshot.trackID
             clear()
-            storedOffset = storedOffsets[snapshot.trackID] ?? 0
+            trackOffset = storedOffsets[snapshot.trackID] ?? 0
             trackDuration = snapshot.durationSeconds
             show(snapshot)
             header = Self.loadingHeader
@@ -336,8 +365,8 @@ final class PlaybackModel {
 
         guard let position = await position(from: bridge, probing: probeMetadata),
               !hidden, snapshot.trackID == currentTrackID else { return }
-        updateMenuLine(at: position + storedOffset)
-        updatePopoverLines(at: position + storedOffset)
+        updateMenuLine(at: position + activeOffset)
+        updatePopoverLines(at: position + activeOffset)
     }
 
     private func position(from bridge: PlaybackBridge, probing: Bool) async -> Double? {
@@ -452,7 +481,7 @@ final class PlaybackModel {
         shownMenuLine = nil
         shownLyricLine = nil
         fetching = false
-        storedOffset = 0
+        trackOffset = 0
         hasSyncedLyrics = false
         chunk = ""
         previousLine = ""

@@ -51,7 +51,9 @@ The **Lyric timing** stepper ([lyrics.md](lyrics.md#per-track-timing-offset))
 commits on every click, with no draft: an offset changes which line shows, not
 the item's geometry, so nothing moves under the cursor. Its **Reset** button is
 always present and only disabled at 0, so the popover never changes height. The
-section is disabled while lyrics are hidden or the song has no synced lyrics.
+**Same for all songs** toggle sits beside Reset and is always enabled. The stepper
+and Reset are disabled while lyrics are hidden, or while the scope is per-song and
+the song has no synced lyrics; the footer text follows the scope.
 
 ### Migration
 

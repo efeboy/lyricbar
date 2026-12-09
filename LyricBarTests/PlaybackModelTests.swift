@@ -397,6 +397,55 @@ struct PlaybackModelTests {
         #expect(model.lyricOffset == 1)
     }
 
+    @Test("With the all-songs scope one offset applies to every track and per-song offsets come back")
+    func sharedOffsetCoversEveryTrack() async {
+        let defaults = UserDefaults(suiteName: Self.suiteName) ?? .standard
+        defaults.removePersistentDomain(forName: Self.suiteName)
+        let spotify = FakeBridge(source: .spotify)
+        spotify.next = track("s1")
+        let model = PlaybackModel(defaults: defaults, bridges: [spotify],
+                                  lyrics: FakeLyrics(result: .synced(lines)))
+        await model.refreshNow()
+        model.lyricOffset = 1.5
+
+        model.offsetForAllSongs = true
+        #expect(model.lyricOffset == 0)
+        model.lyricOffset = -0.5
+
+        spotify.next = track("s2", title: "Michelle")
+        await model.refreshNow()
+        #expect(model.lyricOffset == -0.5)
+
+        let relaunched = PlaybackModel(defaults: defaults, bridges: [spotify],
+                                       lyrics: FakeLyrics(result: .synced(lines)))
+        spotify.next = track("s1")
+        await relaunched.refreshNow()
+        #expect(relaunched.offsetForAllSongs)
+        #expect(relaunched.lyricOffset == -0.5)
+
+        relaunched.offsetForAllSongs = false
+        #expect(relaunched.lyricOffset == 1.5)
+    }
+
+    @Test("The all-songs offset moves the line and can be set with nothing playing")
+    func sharedOffsetLeadsWithoutATrack() async {
+        let spotify = FakeBridge(source: .spotify)
+        let model = makeModel(bridges: [spotify], lyrics: .synced(lines))
+        model.offsetForAllSongs = true
+
+        await model.refreshNow()
+        model.lyricOffset = 2.5
+        #expect(model.lyricOffset == 2.5)
+
+        spotify.next = track("s1")
+        await model.refreshNow()
+        await model.awaitPendingLyrics()
+        spotify.positionValue = 18
+        await model.refreshNow()
+
+        #expect(model.lineText == "second")
+    }
+
     @Test("An old width band carries over and the measured-fit cache is cleared")
     func migratesLegacyWidth() {
         let defaults = UserDefaults(suiteName: Self.suiteName) ?? .standard

@@ -48,16 +48,17 @@ struct SettingsView: View {
                             .labelsHidden()
                     }
                 }
+                .disabled(!offsetAdjustable)
                 HStack {
+                    Toggle(String(localized: "Same for all songs"), isOn: $model.offsetForAllSongs)
                     Spacer()
                     Button(String(localized: "Reset")) { model.lyricOffset = 0 }
-                        .disabled(model.lyricOffset == 0)
+                        .disabled(!offsetAdjustable || model.lyricOffset == 0)
                 }
             } footer: {
-                Text(String(localized: "Moves the lyrics earlier or later for this song only. LyricBar remembers it."))
+                Text(offsetFooter)
                     .foregroundStyle(.secondary)
             }
-            .disabled(!model.hasSyncedLyrics || model.isHidden)
             Section {
                 Toggle(String(localized: "Open at Login"), isOn: $model.loginEnabled)
                     .disabled(!model.loginSupported)
@@ -73,6 +74,16 @@ struct SettingsView: View {
             guard !Task.isCancelled, !dragging else { return }
             commit()
         }
+    }
+
+    private var offsetAdjustable: Bool {
+        !model.isHidden && (model.offsetForAllSongs || model.hasSyncedLyrics)
+    }
+
+    private var offsetFooter: String {
+        model.offsetForAllSongs
+            ? String(localized: "Moves the lyrics earlier or later for every song, for example to match Bluetooth or AirPlay delay. Offsets saved for single songs come back when you turn this off.")
+            : String(localized: "Moves the lyrics earlier or later for this song only. LyricBar remembers it.")
     }
 
     private var offsetDescription: String {

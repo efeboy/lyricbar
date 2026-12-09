@@ -42,9 +42,27 @@ help — it cannot hear the vocal.
 
 LRCLIB lyrics are sometimes synced against a different master than the one the
 player is playing, so every line on that song lands early or late by a constant
-amount. The fix is per song, not global: a global offset would correct one track
-and break every other. Settings has a **Lyric timing** stepper for the current
-song (`PlaybackModel.lyricOffset`).
+amount. That fix is per song: a global offset would correct one track and break
+every other. Settings has a **Lyric timing** stepper for the current song
+(`PlaybackModel.lyricOffset`).
+
+### Same for all songs
+
+Some delay is the same on every song, such as Bluetooth or AirPlay output
+latency, and users asked to set it once. The **Same for all songs** toggle
+(`offsetForAllSongs`) switches the stepper's scope instead of adding a second
+stepper: while it is on, `lyricOffset` reads and writes one shared offset and the
+per-song offsets are ignored. They are not deleted, though, so turning the toggle
+off restores them. The two are not added together, so a song that also needs its
+own correction cannot get one while the toggle is on. This was chosen because one
+stepper is simpler to use.
+
+- With the toggle on, the stepper works with nothing playing, since the shared
+  offset needs no `trackID`.
+- Storage: `lyricOffsetForAllSongs` (Bool) and `lyricOffsetAllSongs` (Double,
+  removed at 0). `clear()` resets only the per-track offset.
+- Every line lookup goes through `activeOffset`, which returns whichever offset
+  the scope selects.
 
 - **Sign.** The offset is seconds added to the player position before
   `index(at:)`, so a positive offset shows lines earlier. The UI never shows a
@@ -58,7 +76,7 @@ song (`PlaybackModel.lyricOffset`).
 - **Applies on the click.** The setter re-runs the line lookup at the
   extrapolated position (`extrapolatedPosition()`), so the lyric moves
   immediately rather than on the next tick. Skipped while hidden, paused, or
-  without lyrics.
+  without lyrics. Flipping the scope toggle re-applies the same way.
 
 The offset does not fix the tick's own latency: a line appears 0–0.5s after its
 timestamp (about 0.25s on average) on every song. Scheduling the next tick at the
