@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import Sparkle
 
 @main
 struct LyricBarApp: App {
@@ -16,6 +17,7 @@ struct LyricBarApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private var controller: StatusItemController?
+    private var updater: SPUStandardUpdaterController?
 
     private static var isRunningTests: Bool {
         ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
@@ -25,7 +27,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard !Self.isRunningTests else { return }
         let model = PlaybackModel()
-        controller = StatusItemController(model: model)
+        let updater = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
+        self.updater = updater
+        controller = StatusItemController(model: model, updater: updater)
         model.start()
     }
 }

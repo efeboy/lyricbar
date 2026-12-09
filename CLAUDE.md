@@ -6,8 +6,9 @@ Guidance for Claude Code in this repository.
 
 LyricBar is a macOS menu bar app that shows time-synced lyrics for whatever
 Spotify or Apple Music is playing. It is a single Xcode app target
-(`LyricBar.xcodeproj`, sources in `LyricBar/`, tests in `LyricBarTests/`) with no
-third-party dependencies. The item is an `NSStatusItem` owned by
+(`LyricBar.xcodeproj`, sources in `LyricBar/`, tests in `LyricBarTests/`) with one
+third-party dependency: Sparkle, for updates (see docs/releasing.md). Add no
+others without asking. The item is an `NSStatusItem` owned by
 `StatusItemController`; the lyric is drawn by a SwiftUI view hosted inside it;
 clicking it pops up an `NSMenu`, and Settings and Tips are popovers.
 
@@ -26,7 +27,7 @@ lives in `docs/`:
 | [docs/width.md](docs/width.md) | `WidthLadder`, Settings, `FitLog`, and why there is no auto-fit |
 | [docs/lyrics.md](docs/lyrics.md) | `LyricReflow`, `LyricText`, `LRCLibClient` |
 | [docs/platform-notes.md](docs/platform-notes.md) | AppleScript, Automation, `LoginItem`, localization |
-| [docs/releasing.md](docs/releasing.md) | build settings, `Scripts/dist.sh`, `UpdateChecker` |
+| [docs/releasing.md](docs/releasing.md) | build settings, `Scripts/dist.sh`, Sparkle updates and the feed |
 | [docs/testing.md](docs/testing.md) | the test suites and what they cannot prove |
 
 ## Working rules
@@ -69,14 +70,17 @@ Each is explained in `docs/`; breaking one has shipped a bug before.
   backstop.
 - **`FitLog` helpers never take a `String`**, and only `render`'s `drew` is
   `.debug`.
-- **Keep the repository public** and release tags plain (`vX.Y`), or the update
-  check breaks silently.
+- **Keep the repository public, and upload `appcast.xml` with every release**,
+  or installed copies silently stop seeing updates.
+- **Raise `CURRENT_PROJECT_VERSION` every release.** Sparkle compares it, not
+  `MARKETING_VERSION`.
+- **The Sparkle private key stays in the login keychain**, never in the repo.
 
 ## Build, test, verify
 
 ```sh
 open LyricBar.xcodeproj                                          # ⌘R to run
-xcodebuild -project LyricBar.xcodeproj -scheme LyricBar test     # 80 tests
+xcodebuild -project LyricBar.xcodeproj -scheme LyricBar test     # 77 tests
 ```
 
 A passing test run does not prove the menu bar item works. For anything visible,

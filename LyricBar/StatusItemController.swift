@@ -1,11 +1,13 @@
 import AppKit
 import Observation
+import Sparkle
 import SwiftUI
 
 @MainActor
 final class StatusItemController: NSObject {
 
     private let model: PlaybackModel
+    private let updater: SPUStandardUpdaterController
     private let statusItem: NSStatusItem
     private let menu = NSMenu()
     private let label: PassthroughHostingView<LyricLabel>
@@ -14,8 +16,9 @@ final class StatusItemController: NSObject {
 
     private static let menuGap: CGFloat = 1
 
-    init(model: PlaybackModel) {
+    init(model: PlaybackModel, updater: SPUStandardUpdaterController) {
         self.model = model
+        self.updater = updater
         self.statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         self.label = PassthroughHostingView(rootView: LyricLabel(
             text: model.lineText, boxWidth: model.lyricBoxWidth, opacity: model.displayState.opacity))
@@ -134,12 +137,11 @@ extension StatusItemController: NSMenuDelegate {
 
         menu.addItem(.separator())
 
-        if let release = model.availableUpdate {
-            let update = NSMenuItem(title: String(localized: "Update Available (\(release.tagName))…"),
-                                    action: #selector(openUpdate), keyEquivalent: "")
-            update.target = self
-            menu.addItem(update)
-        }
+        let update = NSMenuItem(title: String(localized: "Check for Updates…"),
+                                action: #selector(checkForUpdates), keyEquivalent: "")
+        update.target = self
+        update.isEnabled = updater.updater.canCheckForUpdates
+        menu.addItem(update)
 
         let version = NSMenuItem(title: String(localized: "LyricBar \(model.appVersion)"),
                                  action: nil, keyEquivalent: "")
@@ -175,8 +177,9 @@ extension StatusItemController: NSMenuDelegate {
         settings.toggle(from: button)
     }
 
-    @objc private func openUpdate() {
-        model.openAvailableUpdate()
+    @objc private func checkForUpdates() {
+        NSApp.activate()
+        updater.checkForUpdates(nil)
     }
 
     @objc private func openAutomation() {

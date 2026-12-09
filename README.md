@@ -38,7 +38,7 @@ Click the lyric to open the menu:
   overflow arrow; slide it narrower to bring them back.
 - **Tips…** — a few pointers, such as ⌘-dragging the lyric to move it along the
   menu bar
-- **Update Available…** appears when a newer release is out
+- **Check for Updates…** looks for a newer version right away
 
 If you refused the permission prompt, the item shows `⚠︎` and the menu offers
 **Open Automation Settings…**, which goes straight to System Settings ▸ Privacy &
@@ -46,8 +46,11 @@ Security ▸ Automation.
 
 ### Updating and removing
 
-When the menu shows **Update Available…**, download the new DMG and drag the app
-over the old one in Applications. To remove LyricBar, quit it from its menu and
+From 1.5 on, LyricBar updates itself. The second time you open it, it asks
+whether to check for updates automatically; after that, when a new version is
+out, a window shows what changed and installs it with one click. **Check for
+Updates…** in the menu checks right away. On 1.4 or older, download the new DMG
+from Releases once and drag the app over the old one in Applications. To remove LyricBar, quit it from its menu and
 move it to the Trash (turn off **Open at Login** first if you enabled it).
 
 ### What it sends where
@@ -69,9 +72,10 @@ Requires Xcode 16 or later (the project uses synchronized folder groups).
 open LyricBar.xcodeproj
 ```
 
-Select the **LyricBar** scheme and press ⌘R. There is no package manifest and no
-third-party dependency — it is a plain Xcode app target, because a status item
-and `SMAppService` both need a real app bundle.
+Select the **LyricBar** scheme and press ⌘R. It is a plain Xcode app target,
+because a status item and `SMAppService` both need a real app bundle. Its one
+dependency, [Sparkle](https://sparkle-project.org) for updates, comes through
+Swift Package Manager; Xcode fetches it on first open.
 
 **Open at Login** is greyed out for builds run from DerivedData or
 `Build/Products`, which would otherwise register a path that vanishes on the
@@ -110,7 +114,6 @@ LyricBar/                     app sources (synchronized folder — add a file, i
 ├── MenuHeader.swift          the menu's wrapping header row
 ├── MenuBarMetrics.swift      text measurement, width ladder, screen geometry
 ├── LyricText.swift           font-size backstop for lines that barely overflow
-├── UpdateChecker.swift       GitHub Releases check
 ├── LoginItem.swift           SMAppService wrapper
 ├── FitLog.swift              render logging
 ├── Playback/                 NowPlaying snapshot + Spotify / Music AppleScript bridges
@@ -119,6 +122,7 @@ LyricBar/                     app sources (synchronized folder — add a file, i
 ├── Assets.xcassets           app icon, accent color
 └── LyricBar.entitlements     sandbox off, Apple Events on
 LyricBarTests/                Swift Testing suites
+Support/Info.plist            Sparkle's feed URL and public key (merged into the generated plist)
 ```
 
 The Swift sources carry **no comments** by design — the reasoning behind them is

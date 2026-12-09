@@ -128,8 +128,9 @@ more than a checkmark, the width, lives in a popover (see
   `LSUIElement` app. Quit targets `NSApp` explicitly.
 - **"Hide Lyrics", not "Pause Lyrics"**, because under a track name "Pause"
   reads as pausing the music, which this app cannot do.
-- **Open Automation Settings…** appears only when `displayState == .denied`, and
-  **Update Available…** only when a newer release exists.
+- **Open Automation Settings…** appears only when `displayState == .denied`.
+- **Check for Updates…** is always there, enabled while Sparkle can start a
+  check. See [releasing.md](releasing.md#updates).
 - **Settings…** (⌘,) toggles the Settings popover: the width slider and **Open
   at Login**. The popover calls `refreshLoginState()` when it appears, since
   `SMAppService` can change outside the app.

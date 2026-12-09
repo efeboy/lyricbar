@@ -4,7 +4,7 @@
 xcodebuild -project LyricBar.xcodeproj -scheme LyricBar test
 ```
 
-78 tests in 9 Swift Testing suites:
+77 tests in 8 Swift Testing suites:
 
 | suite | covers |
 | --- | --- |
@@ -15,7 +15,6 @@ xcodebuild -project LyricBar.xcodeproj -scheme LyricBar test
 | `MenuBarBoxTests` | `fittedFontSize` stays within `[minimumFontSize, baseFontSize]`, overflow bottoms out at the floor, dimmed states rank below `.playing`, `holdsLyric` per state, and the `WidthLadder`: even rungs, hiding rungs that don't fit, snapping, band migration. |
 | `PlaybackModelTests` | The width preference persisting and migrating, the timing offset (direction, persistence per track, clamping, removal at 0, the all-songs scope restoring per-song offsets), the title/artist header split, and the tick logic through injected fakes: track changes, loading, instrumental intros, resuming mid-line, hide/show, Spotify winning ties, Automation denial. |
 | `LoginItemTests` | `isStableLocation` for installed and build-output paths. |
-| `UpdateCheckerTests` | `isNewer(_:than:)`: numeric comparison, missing components as zero, non-numeric tags never newer. |
 
 Fixtures use invented lyric lines. The replacements keep the originals' shape —
 break points, punctuation, and syllable counts — because the reflow tests depend
@@ -27,6 +26,10 @@ Tests cannot show that the menu bar item renders, that Automation was granted,
 or that centring and clipping in `LyricLabel` look right; `LyricLabel`'s modifier
 chain cannot be inspected. Verify those on the live app — see
 [width.md](width.md#verifying-against-the-live-item).
+
+Nothing tests updates. Whether Sparkle finds, verifies and installs a new build
+can only be seen by installing one Sparkle build and offering it a newer one;
+see [releasing.md](releasing.md#testing-an-update).
 
 The test bundle is hosted, and `AppDelegate` creates nothing under test. Drive the
 model with `refreshNow()` and `awaitPendingLyrics()` rather than sleeps; never

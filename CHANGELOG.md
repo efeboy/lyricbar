@@ -6,6 +6,12 @@ DMG.
 
 ## Unreleased
 
+- **LyricBar updates itself.** When a new version is out, a window shows what
+  changed and installs it with one click, no more downloading the DMG. The
+  second time you open LyricBar it asks whether to check automatically, and
+  **Check for Updates…** in the menu checks right away. This one update still
+  has to be installed by hand.
+
 ## 1.4 — 2026-12-09
 
 - **One timing for every song.** If the lyrics are early or late on every song,

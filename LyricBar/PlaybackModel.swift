@@ -110,7 +110,6 @@ final class PlaybackModel {
     var loginSupported: Bool { LoginItem.isSupported }
 
     let appVersion: String
-    private(set) var availableUpdate: Release?
 
     enum DisplayState: String, Equatable {
         case playing, instrumental, loading, noLyrics, paused, idle, denied
@@ -159,7 +158,6 @@ final class PlaybackModel {
     @ObservationIgnored private var lastMetadataProbe: ContinuousClock.Instant?
 
     @ObservationIgnored private var pollTask: Task<Void, Never>?
-    @ObservationIgnored private var updateTask: Task<Void, Never>?
     @ObservationIgnored private var fetchTask: Task<Void, Never>?
     @ObservationIgnored private var screenTask: Task<Void, Never>?
 
@@ -219,7 +217,6 @@ final class PlaybackModel {
     func start() {
         observeScreenChanges()
         startPolling()
-        startUpdateChecks()
     }
 
     func refreshNow() async {
@@ -279,28 +276,6 @@ final class PlaybackModel {
     private func rebuildMenuLines() {
         menuLines = LyricReflow.expand(lines, trackDuration: trackDuration, width: lyricBoxWidth)
         shownMenuLine = nil
-    }
-
-    func openAvailableUpdate() {
-        guard let availableUpdate else { return }
-        NSWorkspace.shared.open(availableUpdate.pageURL)
-    }
-
-    private func startUpdateChecks() {
-        let checker = UpdateChecker(currentVersion: appVersion)
-        updateTask?.cancel()
-        updateTask = Task { [weak self] in
-            while !Task.isCancelled {
-                let release = await checker.newerRelease()
-                guard let self else { return }
-                if let release { self.availableUpdate = release }
-                do {
-                    try await Task.sleep(for: UpdateChecker.checkInterval)
-                } catch {
-                    return
-                }
-            }
-        }
     }
 
     private func startPolling() {

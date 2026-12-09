@@ -1,6 +1,7 @@
 #!/bin/bash
 #
-# Build, sign, notarize and package LyricBar for distribution outside the App Store.
+# Build, sign, notarize and package LyricBar for distribution outside the App Store,
+# and write the Sparkle update feed (dist/appcast.xml) that goes up with the DMG.
 #
 #   Scripts/dist.sh [keychain-profile]      (default profile: lyricbar-notary)
 #
@@ -18,6 +19,10 @@
 #   - the Hardened Runtime (set in the target, verified here).
 #   - a secure timestamp.
 #   - no com.apple.security.get-task-allow entitlement.
+#
+# The update feed is signed with the Sparkle EdDSA key in the login keychain
+# (Sparkle's generate_keys put it there). Only the public half is in the repo, in
+# Support/Info.plist. macOS asks once to let generate_appcast read the key.
 #
 # The App Store and TestFlight are not alternatives for this app. App Sandbox is
 # mandatory there, and the sandbox forbids "sending Apple Events to arbitrary
@@ -37,6 +42,10 @@ ARCHIVE="$WORK/LyricBar.xcarchive"
 EXPORT="$WORK/export"
 STAGE="$WORK/stage"
 APP="$EXPORT/LyricBar.app"
+PACKAGES="$OUT/SourcePackages"
+SPARKLE_BIN="$PACKAGES/artifacts/sparkle/Sparkle/bin"
+FEED="https://github.com/efeboy/lyricbar/releases/latest/download/appcast.xml"
+UPDATES="$WORK/updates"
 
 step() { printf '\n==> %s\n' "$1"; }
 
@@ -49,6 +58,22 @@ grep -q "$CERT" <<<"$IDENTITIES" \
   || { echo "no '$CERT' certificate in the keychain."; echo \
        "create one: Xcode > Settings > Accounts > Manage Certificates > + > Developer ID Application"; exit 1; }
 grep "$CERT" <<<"$IDENTITIES"
+
+# Sparkle offers an update only when the feed's build number (CFBundleVersion) is
+# higher than the installed one; the version name is just for display. Checking
+# both before the build saves a failed release after minutes of notarizing.
+step "checking the version, build number and changelog"
+SETTINGS="$(xcodebuild -project "$ROOT/LyricBar.xcodeproj" -scheme LyricBar -configuration Release -showBuildSettings)"
+VERSION="$(awk '$1 == "MARKETING_VERSION" { print $3; exit }' <<<"$SETTINGS")"
+BUILD="$(awk '$1 == "CURRENT_PROJECT_VERSION" { print $3; exit }' <<<"$SETTINGS")"
+LIVE_BUILD="$(curl -fsSL "$FEED" 2>/dev/null | grep -o '<sparkle:version>[0-9]*' | grep -o '[0-9]*$' | sort -n | tail -1 || true)"
+echo "version $VERSION, build $BUILD; live feed build: ${LIVE_BUILD:-none}"
+if [[ -n "$LIVE_BUILD" && "$BUILD" -le "$LIVE_BUILD" ]]; then
+  echo "FAIL: build $BUILD is not above the live feed's $LIVE_BUILD; raise CURRENT_PROJECT_VERSION"; exit 1
+fi
+NOTES="$(awk -v head="## $VERSION " 'index($0, head) == 1 { on = 1; next } on && /^## / { exit } on' "$ROOT/CHANGELOG.md")"
+[[ -n "${NOTES//[[:space:]]/}" ]] \
+  || { echo "FAIL: CHANGELOG.md has no entries under '## $VERSION — <date>'"; exit 1; }
 
 mkdir -p "$WORK"
 
@@ -65,7 +90,8 @@ touch "$OUT/.metadata_never_index"
 # ARCHS listing both. Only the archive/export workflow produces a distributable.
 step "archiving (universal, Release)"
 xcodebuild -project "$ROOT/LyricBar.xcodeproj" -scheme LyricBar -configuration Release \
-  -destination 'generic/platform=macOS' -archivePath "$ARCHIVE" archive
+  -destination 'generic/platform=macOS' -archivePath "$ARCHIVE" \
+  -clonedSourcePackagesDirPath "$PACKAGES" archive
 
 step "exporting with Developer ID"
 cat > "$WORK/ExportOptions.plist" <<PLIST
@@ -94,6 +120,7 @@ fi
 ARCHS="$(lipo -archs "$APP/Contents/MacOS/LyricBar")"
 echo "signed, hardened, timestamped, no get-task-allow; architectures: $ARCHS"
 case "$ARCHS" in *x86_64*arm64*|*arm64*x86_64*) ;; *) echo "WARNING: not universal ($ARCHS)";; esac
+codesign --verify --deep --strict "$APP" || { echo "FAIL: a nested component (Sparkle's helpers) is not validly signed"; exit 1; }
 
 # Notarize the app first and staple it, so the copy placed inside the disk image
 # already carries its own ticket. A stapled app validates with no network.
@@ -106,7 +133,6 @@ step "building the disk image"
 mkdir -p "$STAGE"
 ditto "$APP" "$STAGE/LyricBar.app"
 ln -s /Applications "$STAGE/Applications"
-VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist")"
 DMG="$OUT/LyricBar-$VERSION.dmg"
 hdiutil create -volname "LyricBar" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
 codesign --sign "$CERT: EFE YEKTA KAYA ($TEAM_ID)" --timestamp "$DMG"
@@ -121,4 +147,17 @@ step "verifying the finished disk image as a downloader receives it"
 xcrun stapler validate "$DMG"
 spctl -a -vvv -t open --context context:primary-signature "$DMG"
 
-printf '\nready to distribute: %s (%s)\n' "$DMG" "$(du -h "$DMG" | cut -f1)"
+# The feed points at the DMG on the vX.Y release and embeds this version's
+# changelog section as the notes Sparkle shows. The feed's URL is the latest
+# release's asset, so a release without appcast.xml silently stops updates.
+step "writing the Sparkle update feed"
+mkdir -p "$UPDATES"
+cp "$DMG" "$UPDATES/"
+printf '%s\n' "$NOTES" > "$UPDATES/LyricBar-$VERSION.md"
+"$SPARKLE_BIN/generate_appcast" --embed-release-notes \
+  --download-url-prefix "https://github.com/efeboy/lyricbar/releases/download/v$VERSION/" "$UPDATES"
+cp "$UPDATES/appcast.xml" "$OUT/appcast.xml"
+grep -q "<sparkle:version>$BUILD</sparkle:version>" "$OUT/appcast.xml" \
+  || { echo "FAIL: the feed does not list build $BUILD"; exit 1; }
+
+printf '\nready to distribute: %s (%s) and %s\n' "$DMG" "$(du -h "$DMG" | cut -f1)" "$OUT/appcast.xml"

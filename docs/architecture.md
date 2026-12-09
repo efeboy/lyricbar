@@ -1,6 +1,6 @@
 # Architecture
 
-LyricBar is a single macOS app target with no dependencies. One async poll loop
+LyricBar is a single macOS app target whose one dependency is Sparkle, for updates. One async poll loop
 in `PlaybackModel` reads the players, fetches lyrics, and drives the menu bar
 item.
 
@@ -27,7 +27,7 @@ screen layout rebuilds only `menuLines`.
 | `LyricBarApp.swift` | `App` entry point. An empty `Settings` scene (required by `App`) and an `AppDelegate` that creates the model and the controller, then calls `model.start()`. |
 | `StatusItemController.swift` | Owns the `NSStatusItem`: sets `length`, hosts `LyricLabel`, pops up the menu on click and builds it as its own `NSMenuDelegate`, and re-renders via `withObservationTracking`. |
 | `LyricLabel.swift` | The SwiftUI view that draws the lyric, and `PassthroughHostingView`, which hosts it inside the status item button. |
-| `PlaybackModel.swift` | `@MainActor @Observable`. The poll loop, source selection, position extrapolation, the per-track fetch, the update check, the width preference and screen-change re-snapping, and the timing offset (per track, or one for all songs). |
+| `PlaybackModel.swift` | `@MainActor @Observable`. The poll loop, source selection, position extrapolation, the per-track fetch, the width preference and screen-change re-snapping, and the timing offset (per track, or one for all songs). |
 | `ItemPopover.swift` | An `NSPopover` anchored to the item; used for Settings and Tips. |
 | `SettingsView.swift` | The width slider, the lyric timing stepper and its all-songs toggle, and Open at Login. See [width.md](width.md) and [lyrics.md](lyrics.md#per-track-timing-offset). |
 | `TipsView.swift` | Usage tips shown from **Tips…**. |
@@ -35,7 +35,6 @@ screen layout rebuilds only `menuLines`.
 | `MenuBarMetrics.swift` | Text measurement, `menuWidth`, `WidthLadder`, screen geometry. |
 | `LyricText.swift` | `fittedFontSize`, the font-size backstop. |
 | `FitLog.swift` | The `render` logger and number/rect formatters. |
-| `UpdateChecker.swift` | GitHub Releases check. See [releasing.md](releasing.md). |
 | `LoginItem.swift` | `SMAppService.mainApp` wrapper for Open at Login. |
 | `Playback/NowPlaying.swift` | `PlaybackBridge`, `BridgeSnapshot` (`now` / `unavailable` / `denied`), `NowPlaying`, and `PlaybackScript`, the AppleScript plumbing both bridges share. |
 | `Playback/SpotifyBridge.swift`, `Playback/MusicBridge.swift` | One `actor` per player, each holding two compiled scripts. |
