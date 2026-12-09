@@ -45,9 +45,13 @@ Application certificate and a `notarytool` keychain profile (default
 `lyricbar-notary`).
 
 1. Set `MARKETING_VERSION` to the new version.
-2. Run `Scripts/dist.sh`. It uploads to Apple and takes a few minutes.
-3. `gh release create vX.Y dist/LyricBar-X.Y.dmg` with install notes.
-4. Check the downloaded DMG with
+2. In `CHANGELOG.md`, rename **Unreleased** to `X.Y — <date>` and add a new,
+   empty **Unreleased** above it. Features add their entry under Unreleased in
+   the same commit as the code, so this step only moves them.
+3. Run `Scripts/dist.sh`. It uploads to Apple and takes a few minutes.
+4. `gh release create vX.Y dist/LyricBar-X.Y.dmg` with the install notes and
+   the version's changelog entries under **What's new in X.Y**.
+5. Check the downloaded DMG with
    `spctl -a -vvv -t open --context context:primary-signature`.
 
 A notarized app still shows a one-time "downloaded from the Internet" prompt on

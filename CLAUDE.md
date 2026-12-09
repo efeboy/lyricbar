@@ -41,6 +41,8 @@ lives in `docs/`:
   `NSFont.menuBarFont`, `NotificationCenter.notifications`, `Regex` literals,
   `URL.appending(path:queryItems:)`, `ContinuousClock`, `NSMenu`, and the async
   poll loop over `Timer`. No Combine.
+- A user-facing change adds a line under **Unreleased** in `CHANGELOG.md`, in
+  the same commit, written for the friends who install the DMG.
 - New user-facing strings use `String(localized:)`. Build once in the Xcode IDE
   so the String Catalog picks them up; `xcodebuild` does not.
 - Xcode rewrites `project.pbxproj` and the shared scheme on its own. Diff them
